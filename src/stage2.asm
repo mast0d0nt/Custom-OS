@@ -15,6 +15,7 @@ start:
     mov ax, 0xB800
     mov es, ax
     call enable_a20
+    call apply_theme
 
     call splash
 draw_info:
@@ -280,6 +281,8 @@ main:
     je toggle
     cmp al, 1
     je chainload
+    cmp al, 2
+    je change_theme
     jmp poweroff
 .left:
     cmp byte [sel], 0
@@ -288,7 +291,7 @@ main:
     call draw_menu
     jmp main
 .right:
-    cmp byte [sel], 2
+    cmp byte [sel], 3
     je main
     inc byte [sel]
     call draw_menu
@@ -323,8 +326,53 @@ draw_menu:
     mov dh, 22
     call puts_at
     inc byte [n]
-    cmp byte [n], 3
+    cmp byte [n], 4
     jb .l
+    mov dx, 0x0002              ; theme name in the title bar
+    mov bl, 0x1F
+    mov si, s_tlabel
+    call puts_at
+    movzx bx, byte [theme]
+    add bx, bx
+    mov si, [theme_names+bx]
+    mov dx, 0x0009
+    mov bl, 0x1F
+    jmp puts_at
+
+change_theme:
+    inc byte [theme]
+    cmp byte [theme], THEME_COUNT
+    jb .a
+    mov byte [theme], 0
+.a: call apply_theme
+    call draw_menu              ; refresh the theme name
+    jmp main
+
+apply_theme:                    ; recolour the screen through the VGA DAC
+    pusha
+    push es
+    xor ax, ax
+    mov es, ax
+    mov dx, pal_ident
+    mov ax, 0x1002              ; attribute n -> DAC register n
+    int 0x10
+    movzx ax, byte [theme]
+    imul ax, THEME_SIZE
+    mov si, themes
+    add si, ax
+    mov di, theme_idx
+.c: movzx bx, byte [di]         ; DAC register to set
+    mov dh, [si]                ; red
+    mov ch, [si+1]              ; green
+    mov cl, [si+2]              ; blue
+    mov ax, 0x1010
+    int 0x10
+    add si, 3
+    inc di
+    cmp di, theme_idx + 9
+    jb .c
+    pop es
+    popa
     ret
 
 splash:
@@ -897,8 +945,31 @@ s_hw      db " Hardware (PCI) ", 0
 s_back    db "   Back to info ", 0
 s_boot    db " Boot OS from disk ", 0
 s_off     db " Power off ", 0
-items     dw s_hw, s_boot, s_off
-cols      db 13, 35, 59
+items     dw s_hw, s_boot, s_theme, s_off
+cols      db 4, 24, 47, 65
+s_theme   db " Change theme ", 0
+s_tlabel  db "Theme: ", 0
+
+THEME_COUNT equ 6
+THEME_SIZE  equ 27
+theme     db 0
+theme_idx db 0, 1, 3, 7, 8, 11, 12, 14, 15
+pal_ident db 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0
+; RGB (0..63): background, title bar, frame, text, dim, accent, error, label, bright
+themes:
+    db 0,0,0,   0,0,42,   0,42,42,  42,42,42, 21,21,21, 21,63,63, 63,21,21, 63,63,21, 63,63,63 ; Default
+    db 0,2,0,   0,14,0,   0,34,8,   20,56,20, 0,18,0,   40,63,40, 63,30,10, 8,63,16,  50,63,50 ; Matrix
+    db 5,0,12,  28,0,32,  63,14,46, 44,46,63, 22,10,34, 0,60,63,  63,16,16, 63,40,10, 63,63,63 ; Synthwave
+    db 5,2,0,   20,10,0,  40,22,0,  60,42,8,  22,13,0,  63,54,20, 63,16,8,  63,50,0,  63,58,36 ; Amber
+    db 0,6,14,  0,18,32,  0,40,46,  44,56,60, 8,22,32,  20,63,54, 63,30,30, 63,50,30, 63,63,63 ; Ocean
+    db 58,55,47, 14,20,36, 30,22,14, 10,9,8,  40,37,30, 44,10,8,  50,0,0,   8,20,44,  63,62,56 ; Paper
+theme_names dw t0, t1, t2, t3, t4, t5
+t0 db "Default  ", 0
+t1 db "Matrix   ", 0
+t2 db "Synthwave", 0
+t3 db "Amber    ", 0
+t4 db "Ocean    ", 0
+t5 db "Paper    ", 0
 s_title2  db "=== PCI DEVICES ===", 0
 s_pcih    db "Vendor:Device  Type", 0
 s_cache   db "L2 cache : ", 0
