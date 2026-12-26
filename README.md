@@ -42,6 +42,7 @@ Requirements: [NASM](https://www.nasm.us/) and [QEMU](https://www.qemu.org/) on 
 winget install NASM.NASM
 winget install SoftwareFreedomConservancy.QEMU
 
+cd src
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 powershell -ExecutionPolicy Bypass -File .\run.ps1
 ```
