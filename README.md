@@ -29,6 +29,7 @@ and then lets you power off the computer or hand control over to another operati
 | --- | --- |
 | `boot.asm` | Stage 1: loads stage 2 to `0x8000` |
 | `stage2.asm` | Information screen, menu, PCI scan, power off, chainloading |
+| `handoff.asm` | INT 13h disk swapping hook and control handoff |
 | `testos.asm` | Tiny test "OS" for a second disk: prints a message, any key reboots |
 | `build.ps1` | Builds `os.img` and `hd.img` (needs NASM) |
 | `run.ps1` | Starts both images in QEMU |
