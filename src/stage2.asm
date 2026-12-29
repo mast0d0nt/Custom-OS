@@ -534,6 +534,7 @@ chainload:
     jne .skip
     mov ax, 0x0003
     int 0x10
+
     jmp handoff
 .skip:
     inc byte [drv]
