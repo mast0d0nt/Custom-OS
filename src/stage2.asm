@@ -534,10 +534,7 @@ chainload:
     jne .skip
     mov ax, 0x0003
     int 0x10
-    xor ax, ax
-    mov es, ax
-    mov dl, [drv]
-    jmp 0:0x7C00
+    jmp handoff
 .skip:
     inc byte [drv]
     cmp byte [drv], 0x84
@@ -788,6 +785,8 @@ smstr:                          ; print string #al of structure at ebp
     inc esi
     jmp .p
 .r: ret
+
+%include "handoff.asm"
 
 ; ================= helpers =================
 enable_a20:
