@@ -1,4 +1,3 @@
-; testos.asm - INT 13h drive swap test
 bits 16
 org 0x7C00
 
@@ -11,15 +10,12 @@ start:
     mov si, msg
     call print
 
-    ; Read LBA 0 from BIOS drive 0x80
     mov ah, 0x42
     mov dl, 0x80
     mov si, dap
     int 0x13
     jc read_error
 
-    ; Compare the disk's message with our own MBR message.
-    ; Our MBR is still present at 0x7C00.
     mov si, 0x0600 + msg - 0x7C00
     mov di, msg
     mov cx, 8

@@ -1,15 +1,14 @@
-; stage2.asm - system info screen + menu (16-bit real mode)
 bits 16
 cpu 586
 org 0x8000
 
 BOOT_DRV equ 0x500
-BUF      equ 0x0600             ; scratch buffer (1 KB)
+BUF      equ 0x0600
 
 start:
-    mov ax, 0x0003              ; 80x25 text
+    mov ax, 0x0003
     int 0x10
-    mov ah, 0x01                ; hide cursor
+    mov ah, 0x01
     mov cx, 0x2607
     int 0x10
     mov ax, 0xB800
@@ -21,7 +20,6 @@ start:
 draw_info:
     mov si, s_title
     call frame
-    ; ---- CPU ----
     mov dx, 0x0202
     mov si, s_cpu
     call label
@@ -139,13 +137,11 @@ draw_info:
     mov si, s_kb
     call print
 .nc:
-
-    ; ---- RAM (E820) ----
     mov dx, 0x0602
     mov si, s_ram
     call label
     xor ebx, ebx
-    xor ebp, ebp                ; usable KB
+    xor ebp, ebp
     push es
     xor ax, ax
     mov es, ax
@@ -172,7 +168,6 @@ draw_info:
     mov si, s_mb
     call print
 
-    ; ---- video memory (VBE) ----
     mov dx, 0x0702
     mov si, s_video
     call label
@@ -186,17 +181,14 @@ draw_info:
     pop es
     cmp ax, 0x004F
     jne .novbe
-    movzx eax, word [BUF+18]    ; in 64 KB blocks
+    movzx eax, word [BUF+18]
     shr eax, 4
     call print_dec
     mov si, s_mbv
     call print
 .novbe:
-
-    ; ---- SMBIOS: machine and BIOS ----
     call smbios
 
-    ; ---- disks ----
     mov dx, 0x0E02
     mov si, s_disks
     call label
@@ -218,14 +210,14 @@ draw_info:
     call print_dec
     mov si, s_colon
     call print
-    mov eax, [BUF+16]           ; total sectors
+    mov eax, [BUF+16]
     mov edx, [BUF+20]
-    movzx ecx, word [BUF+24]    ; bytes per sector
+    movzx ecx, word [BUF+24]
     mul ecx
     mov ecx, 1000000
     cmp edx, ecx
     jae .dn
-    div ecx                     ; -> MB
+    div ecx
     call print_dec
     mov si, s_mb
     call print
@@ -247,7 +239,6 @@ menu_start:
     call draw_menu
 main:
     call clock
-    ; scanner bar, row 20
     mov di, 20*160 + 20*2
     mov cx, 40
     mov ax, 0x08C4
@@ -264,17 +255,17 @@ main:
     jnz .w
 .rev:
     neg word [step]
-.w: hlt                         ; sleep until next timer tick
+.w: hlt
     mov ah, 0x01
     int 0x16
     jz main
     xor ax, ax
     int 0x16
-    cmp ah, 0x4B                ; left arrow
+    cmp ah, 0x4B
     je .left
-    cmp ah, 0x4D                ; right arrow
+    cmp ah, 0x4D
     je .right
-    cmp al, 13                  ; Enter
+    cmp al, 13
     jne main
     mov al, [sel]
     cmp al, 0
@@ -312,7 +303,7 @@ draw_menu:
     mov bl, 0x07
     cmp al, [sel]
     jne .c
-    mov bl, 0x70                ; highlighted
+    mov bl, 0x70
 .c: movzx di, al
     add di, di
     mov si, [items+di]
@@ -328,7 +319,7 @@ draw_menu:
     inc byte [n]
     cmp byte [n], 4
     jb .l
-    mov dx, 0x0002              ; theme name in the title bar
+    mov dx, 0x0002
     mov bl, 0x1F
     mov si, s_tlabel
     call puts_at
@@ -345,26 +336,26 @@ change_theme:
     jb .a
     mov byte [theme], 0
 .a: call apply_theme
-    call draw_menu              ; refresh the theme name
+    call draw_menu
     jmp main
 
-apply_theme:                    ; recolour the screen through the VGA DAC
+apply_theme:
     pusha
     push es
     xor ax, ax
     mov es, ax
     mov dx, pal_ident
-    mov ax, 0x1002              ; attribute n -> DAC register n
+    mov ax, 0x1002
     int 0x10
     movzx ax, byte [theme]
     imul ax, THEME_SIZE
     mov si, themes
     add si, ax
     mov di, theme_idx
-.c: movzx bx, byte [di]         ; DAC register to set
-    mov dh, [si]                ; red
-    mov ch, [si+1]              ; green
-    mov cl, [si+2]              ; blue
+.c: movzx bx, byte [di]
+    mov dh, [si]
+    mov ch, [si+1]
+    mov cl, [si+2]
     mov ax, 0x1010
     int 0x10
     add si, 3
@@ -380,7 +371,7 @@ splash:
     mov dh, 8
 .l: mov dl, 15
     mov bl, 0x0B
-    call puts_at                ; si is preserved
+    call puts_at
 .e: inc si
     cmp byte [si-1], 0
     jne .e
@@ -399,7 +390,7 @@ splash:
     mov byte [attr], 0x07
     ret
 
-frame:                          ; si = title
+frame:
     push si
     xor di, di
     mov ax, 0x0720
@@ -413,7 +404,6 @@ frame:                          ; si = title
     mov dx, 0x001C
     mov bl, 0x1F
     call puts_at
-    ; box: rows 1..19
     mov ax, 0x03CD
     mov di, 160+2
     mov cx, 78
@@ -434,13 +424,12 @@ frame:                          ; si = title
     mov word [es:19*160+158], 0x03BC
     ret
 
-; PCI scan, configuration space is only read
 pci_list:
     mov dx, 0x0202
     mov si, s_pcih
     call label
     mov byte [row], 3
-    xor ebp, ebp                ; bus:dev:func
+    xor ebp, ebp
 .n: mov eax, ebp
     shl eax, 8
     or eax, 0x80000000
@@ -448,12 +437,12 @@ pci_list:
     call pci_read
     cmp ax, 0xFFFF
     je .skip
-    mov [sig], eax              ; vendor/device
+    mov [sig], eax
     mov eax, ebx
     or al, 8
     call pci_read
     shr eax, 24
-    mov [threads], eax          ; class
+    mov [threads], eax
     mov dh, [row]
     mov dl, 3
     call gotoxy
@@ -474,7 +463,7 @@ pci_list:
 .k: add bx, bx
     mov si, [classes+bx]
     call print
-    mov dh, [row]               ; vendor name column
+    mov dh, [row]
     mov dl, 40
     call gotoxy
     mov di, vendors
@@ -498,7 +487,7 @@ pci_list:
 .done:
     ret
 
-pci_read:                       ; eax = address -> eax = value
+pci_read:
     mov dx, 0xCF8
     out dx, eax
     mov dx, 0xCFC
@@ -519,7 +508,8 @@ hex4:
     loop .l
     ret
 
-; ================= actions =================
+
+
 chainload:
     mov byte [drv], 0x80
 .n: mov al, [drv]
@@ -540,7 +530,6 @@ chainload:
     inc byte [drv]
     cmp byte [drv], 0x84
     jb .n
-    ; our stage 1 at 0x7C00 may be overwritten now; that is fine
     mov dx, 0x1802
     mov bl, 0x0C
     mov si, s_noos
@@ -548,8 +537,8 @@ chainload:
     jmp main
 
 poweroff:
-    call acpi_off               ; 1) ACPI S5
-    mov ax, 0x5301              ; 2) APM
+    call acpi_off 
+    mov ax, 0x5301
     xor bx, bx
     int 0x15
     mov ax, 0x530E
@@ -566,7 +555,6 @@ poweroff:
     call puts_at
     jmp main
 
-; ACPI: RSDP -> RSDT -> FADT -> DSDT -> \_S5
 acpi_off:
     call unreal
     mov esi, 0xE0000
@@ -580,7 +568,7 @@ acpi_off:
     jb .r
     ret
 .found:
-    mov esi, [fs:esi+16]        ; RSDT
+    mov esi, [fs:esi+16]
     mov ecx, [fs:esi+4]
     sub ecx, 36
     shr ecx, 2
@@ -594,7 +582,7 @@ acpi_off:
     jnz .t
 .x: ret
 .fadt:
-    mov esi, [fs:edi+40]        ; DSDT
+    mov esi, [fs:edi+40]
     mov ecx, [fs:esi+4]
     add ecx, esi
     add esi, 36
@@ -605,23 +593,22 @@ acpi_off:
     inc esi
     jmp .s
 .s5:
-    cmp byte [fs:esi+4], 0x12   ; PackageOp
+    cmp byte [fs:esi+4], 0x12
     jne .x
-    mov al, [fs:esi+5]          ; PkgLength
+    mov al, [fs:esi+5]
     shr al, 6
     movzx eax, al
-    lea esi, [esi+eax+7]        ; first element
+    lea esi, [esi+eax+7]
     call aml_byte
-    mov bl, al                  ; SLP_TYPa
+    mov bl, al
     call aml_byte
-    mov bh, al                  ; SLP_TYPb
-    ; enable ACPI mode if needed
-    mov edx, [fs:edi+64]        ; PM1a_CNT
+    mov bh, al
+    mov edx, [fs:edi+64]
     in ax, dx
     test ax, 1
     jnz .go
-    mov al, [fs:edi+52]         ; ACPI_ENABLE
-    mov edx, [fs:edi+48]        ; SMI_CMD
+    mov al, [fs:edi+52]
+    mov edx, [fs:edi+48]
     test edx, edx
     jz .go
     out dx, al
@@ -631,10 +618,10 @@ acpi_off:
 .go:
     movzx ax, bl
     shl ax, 10
-    or ax, 0x2000               ; SLP_EN
+    or ax, 0x2000
     mov edx, [fs:edi+64]
     out dx, ax
-    mov edx, [fs:edi+68]        ; PM1b_CNT
+    mov edx, [fs:edi+68]
     test edx, edx
     jz .wd
     movzx ax, bh
@@ -645,16 +632,17 @@ acpi_off:
     hlt
     ret
 
-aml_byte:                       ; read AML integer at fs:esi -> al
+aml_byte:
     mov al, [fs:esi]
     inc esi
-    cmp al, 0x0A                ; BytePrefix
+    cmp al, 0x0A
     jne .r
     mov al, [fs:esi]
     inc esi
 .r: ret
 
-; ================= SMBIOS =================
+
+
 smbios:
     mov byte [mods], 0
     call unreal
@@ -667,12 +655,12 @@ smbios:
     cmp esi, 0x100000
     jb .f
     ret
-.ok3:                           ; SMBIOS 3.x entry point
+.ok3:
     mov ebp, [fs:esi+0x10]
     mov cx, 512
     jmp .st
 .ok:
-    mov ebp, [fs:esi+0x18]      ; table address
+    mov ebp, [fs:esi+0x18]
     movzx ecx, word [fs:esi+0x1C]
 .st: test cx, cx
     jz .x
@@ -709,7 +697,7 @@ smbios:
     mov al, [fs:ebp+7]
     call smstr
 .n1:
-    cmp byte [fs:ebp], 2        ; baseboard
+    cmp byte [fs:ebp], 2
     jne .n2
     mov dx, 0x0C02
     mov si, s_board
@@ -721,7 +709,7 @@ smbios:
     mov al, [fs:ebp+5]
     call smstr
 .n2:
-    cmp byte [fs:ebp], 4        ; processor
+    cmp byte [fs:ebp], 4
     jne .n3
     mov dx, 0x0802
     mov si, s_mhz
@@ -731,9 +719,9 @@ smbios:
     mov si, s_unit
     call print
 .n3:
-    cmp byte [fs:ebp], 17       ; memory device
+    cmp byte [fs:ebp], 17
     jne .n4
-    cmp word [fs:ebp+12], 0     ; empty slot
+    cmp word [fs:ebp+12], 0
     je .n4
     cmp byte [mods], 3
     jae .n4
@@ -754,7 +742,7 @@ smbios:
     pop cx
     movzx eax, byte [fs:ebp+1]
     add ebp, eax
-.skip:                          ; strings end with double zero
+.skip:
     cmp word [fs:ebp], 0
     je .sd
     inc ebp
@@ -765,7 +753,7 @@ smbios:
     jmp .st
 .x: ret
 
-smstr:                          ; print string #al of structure at ebp
+smstr:
     test al, al
     jz .r
     mov bh, al
@@ -789,7 +777,8 @@ smstr:                          ; print string #al of structure at ebp
 
 %include "handoff.asm"
 
-; ================= helpers =================
+
+
 enable_a20:
     mov ax, 0x2401
     int 0x15
@@ -799,7 +788,7 @@ enable_a20:
     out 0x92, al
     ret
 
-unreal:                         ; give FS a 4 GB limit
+unreal:
     cli
     lgdt [gdtr]
     mov eax, cr0
@@ -811,12 +800,10 @@ unreal:                         ; give FS a 4 GB limit
     and al, 0xFE
     mov cr0, eax
     jmp $+2
-    xor bx, bx
-    mov fs, bx
     sti
     ret
 
-clock:                          ; CMOS time, top right
+clock:
     mov ah, 0x02
     int 0x1A
     jc .r
@@ -848,7 +835,7 @@ bcd:
     add al, '0'
     jmp putc
 
-gotoxy:                         ; dh=row, dl=column
+gotoxy:
     push ax
     push bx
     movzx ax, dh
@@ -872,7 +859,7 @@ putc:
     pop di
     ret
 
-print:                          ; ds:si, zero terminated
+print:
     push si
     push ax
 .l: mov al, [si]
@@ -885,7 +872,7 @@ print:                          ; ds:si, zero terminated
     pop si
     ret
 
-puts_at:                        ; dx=pos, bl=color
+puts_at:
     call gotoxy
     mov [attr], bl
     call print
@@ -896,7 +883,7 @@ label:
     mov bl, 0x0E
     jmp puts_at
 
-print_dec:                      ; eax
+print_dec:
     pushad
     mov ebx, 10
     xor cx, cx
@@ -921,7 +908,8 @@ store4:
     add di, 16
     ret
 
-; ================= data =================
+
+
 s_title   db "===    CUSTOM OS    ===", 0
 s_cpu     db "CPU      : ", 0
 s_vendor  db "Vendor   : ", 0
@@ -955,14 +943,13 @@ THEME_SIZE  equ 27
 theme     db 0
 theme_idx db 0, 1, 3, 7, 8, 11, 12, 14, 15
 pal_ident db 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0
-; RGB (0..63): background, title bar, frame, text, dim, accent, error, label, bright
 themes:
-    db 0,0,0,   0,0,42,   0,42,42,  42,42,42, 21,21,21, 21,63,63, 63,21,21, 63,63,21, 63,63,63 ; Default
-    db 0,2,0,   0,14,0,   0,34,8,   20,56,20, 0,18,0,   40,63,40, 63,30,10, 8,63,16,  50,63,50 ; Matrix
-    db 5,0,12,  28,0,32,  63,14,46, 44,46,63, 22,10,34, 0,60,63,  63,16,16, 63,40,10, 63,63,63 ; Synthwave
-    db 5,2,0,   20,10,0,  40,22,0,  60,42,8,  22,13,0,  63,54,20, 63,16,8,  63,50,0,  63,58,36 ; Amber
-    db 0,6,14,  0,18,32,  0,40,46,  44,56,60, 8,22,32,  20,63,54, 63,30,30, 63,50,30, 63,63,63 ; Ocean
-    db 58,55,47, 14,20,36, 30,22,14, 10,9,8,  40,37,30, 44,10,8,  50,0,0,   8,20,44,  63,62,56 ; Paper
+    db 0,0,0,   0,0,42,   0,42,42,  42,42,42, 21,21,21, 21,63,63, 63,21,21, 63,63,21, 63,63,63
+    db 0,2,0,   0,14,0,   0,34,8,   20,56,20, 0,18,0,   40,63,40, 63,30,10, 8,63,16,  50,63,50
+    db 5,0,12,  28,0,32,  63,14,46, 44,46,63, 22,10,34, 0,60,63,  63,16,16, 63,40,10, 63,63,63
+    db 5,2,0,   20,10,0,  40,22,0,  60,42,8,  22,13,0,  63,54,20, 63,16,8,  63,50,0,  63,58,36
+    db 0,6,14,  0,18,32,  0,40,46,  44,56,60, 8,22,32,  20,63,54, 63,30,30, 63,50,30, 63,63,63
+    db 58,55,47, 14,20,36, 30,22,14, 10,9,8,  40,37,30, 44,10,8,  50,0,0,   8,20,44,  63,62,56
 theme_names dw t0, t1, t2, t3, t4, t5
 t0 db "Default  ", 0
 t1 db "Matrix   ", 0
@@ -1046,7 +1033,7 @@ n_hv db "Hypervisor ",0
 n_lm db "x86-64 ",0
 %macro F 3
     dw %1
-    db %2, %3                   ; 0=EDX, 1=ECX, 2=extended EDX
+    db %2, %3
 %endmacro
 features:
     F n_fpu,0,0

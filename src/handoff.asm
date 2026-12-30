@@ -1,15 +1,9 @@
-; handoff.asm - component: hand the machine over to a real OS on another disk
-; Included by stage2.asm. Entered with: [drv] = BIOS drive whose MBR is at 0x7C00.
-;
-; Most operating systems expect to live on the first hard disk (0x80). We boot
-; from 0x80 ourselves, so a small resident INT 13h hook swaps 0x80 <-> [drv].
-
 handoff:
-    cmp byte [drv], 0x80        ; already the first disk (e.g. floppy boot)
+    cmp byte [drv], 0x80
     je .clean
     call install_swap
     mov byte [drv], 0x80
-.clean:                         ; give the new OS a predictable CPU state
+.clean:
     xor ax, ax
     mov ds, ax
     mov es, ax
@@ -20,18 +14,17 @@ handoff:
     mov sp, 0x7C00
     sti
     cld
-    mov dl, [drv]               ; BIOS drive number for the boot sector
+    mov dl, [drv]
     jmp 0:0x7C00
 
-; reserve 1 KB of conventional memory and move the hook there
 install_swap:
     mov al, [drv]
     mov [hook_target], al
-    mov eax, [0x13*4]           ; original INT 13h vector
+    mov eax, [0x13*4]
     mov [hook_old], eax
-    dec word [0x413]            ; BIOS data area: base memory size in KB
+    dec word [0x413]
     mov ax, [0x413]
-    shl ax, 6                   ; KB -> segment
+    shl ax, 6
     mov es, ax
     mov si, hook_start
     xor di, di
@@ -44,7 +37,6 @@ install_swap:
     sti
     ret
 
-; ---------- resident part: runs at offset 0 of its own segment ----------
 %define R(label) (label - hook_start)
 
 hook_start:
@@ -59,10 +51,10 @@ hook_start:
     jne .call
     mov dl, 0x80
 .call:
-    pushf                       ; emulate INT: the old handler ends with IRET
+    pushf
     call far [cs:R(hook_old)]
     pushf
-    cmp byte [cs:R(hook_ah)], 0x08  ; these two return data in DL
+    cmp byte [cs:R(hook_ah)], 0x08
     je .done
     cmp byte [cs:R(hook_ah)], 0x15
     je .done
@@ -70,7 +62,7 @@ hook_start:
 .done:
     popf
     sti
-    retf 2                      ; keep the flags (CF = error) from the BIOS
+    retf 2
 hook_old    dd 0
 hook_target db 0
 hook_ah     db 0

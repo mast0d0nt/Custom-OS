@@ -7,6 +7,8 @@ and then lets you power off the computer or hand control over to another operati
 > Educational project. It is **not** an operating system yet: it is a boot-time
 > hardware information screen with a menu. It never writes to any disk.
 
+---
+
 ## Features
 
 - Two-stage loader: `boot.asm` (512-byte stage 1) loads `stage2.asm` (16 KB) with LBA reads
@@ -30,7 +32,7 @@ and then lets you power off the computer or hand control over to another operati
 | `boot.asm` | Stage 1: loads stage 2 to `0x8000` |
 | `stage2.asm` | Information screen, menu, PCI scan, power off, chainloading |
 | `handoff.asm` | INT 13h disk swapping hook and control handoff |
-| `testos.asm` | Tiny test "OS" for a second disk: prints a message, any key reboots |
+| `testos.asm` | Minimal test OS used only in QEMU to verify INT 13h disk swapping and chainloading |
 | `build.ps1` | Builds `os.img` and `hd.img` (needs NASM) |
 | `run.ps1` | Starts both images in QEMU |
 
@@ -65,18 +67,40 @@ Always try QEMU first.
    to the wrong disk destroys its data.**
 3. Boot from the stick.
 
+## Testing
+
+### QEMU
+- Successfully booted from `os.img`.
+- Hardware information detection verified.
+- PCI device enumeration verified.
+- INT 13h disk swapping tested with `testos.asm` and `hd.img`.
+- Chainloading to the test OS verified using INT 13h extensions (`AH=42h`).
+
+### Real hardware
+- Successfully booted on **Dell Inspiron 6400** (Legacy BIOS).
+- CPU information detection verified.
+- RAM detection verified.
+- PCI device enumeration verified.
+
+> The INT 13h disk swapping hook has been tested in QEMU. Its compatibility with different BIOS implementations and other INT 13h functions has not been fully verified.
+
 ## Limitations
 
 - Legacy BIOS only (no UEFI); *Boot OS from disk* starts only systems installed in MBR mode.
 - Power off depends on firmware support; on some machines it may fail.
 - The interface is English only (the standard VGA font has no Cyrillic).
-- Tested in QEMU; behaviour on real machines may differ.
-
-## Roadmap
-
-- Colour themes, PC-speaker sound, graphical splash screen
-- UEFI version
+- Tested in QEMU and on a Dell Inspiron 6400; behaviour on other hardware may differ.
 
 ## Disclaimer
 
 Use at your own risk. The software is provided "as is", without warranty of any kind.
+
+---
+
+## License
+
+This project is licensed under the MIT license. See the `LICENSE` file in the repository root for details.
+
+---
+
+*2026, author: mast0d0nt*

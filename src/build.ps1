@@ -1,5 +1,3 @@
-# build.ps1 - build os.img (stage 1 + stage 2) and hd.img (test OS for a second disk)
-# Usage: powershell -ExecutionPolicy Bypass -File .\build.ps1
 $ErrorActionPreference = "Stop"
 
 nasm -f bin boot.asm -o boot.bin
@@ -10,6 +8,6 @@ nasm -f bin testos.asm -o hd.img
 if ($LASTEXITCODE) { throw "Error in testos.asm" }
 
 $bytes = [IO.File]::ReadAllBytes("$PWD\boot.bin") + [IO.File]::ReadAllBytes("$PWD\stage2.bin")
-[Array]::Resize([ref]$bytes, 1MB)            # pad to 1 MB with zeros
+[Array]::Resize([ref]$bytes, 1MB)
 [IO.File]::WriteAllBytes("$PWD\os.img", [byte[]]$bytes)
 Write-Host "OK: os.img, hd.img"
