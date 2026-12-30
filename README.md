@@ -97,6 +97,15 @@ Use at your own risk. The software is provided "as is", without warranty of any 
 
 ---
 
+## Security
+
+There is a `_security` folder in the project structure. It contains an archive with a nested archive and an `.asc` file - digital signature. **To verify archive originality**, you can download archive **from `_security` folder**, extract a nested archive (`.7z`) and an `.asc` signature from it into a directory **selected by you** and run the following command in Bash/WSL console - first parameter is a digital signature (`.asc` file), second one is an archive (`.7z` file):
+```bash
+gpg --verify custom_os_archive.7z.asc custom_os_archive.7z
+```
+
+---
+
 ## License
 
 This project is licensed under the MIT license. See the `LICENSE` file in the repository root for details.
