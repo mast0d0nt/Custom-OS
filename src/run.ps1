@@ -1,7 +1,3 @@
-# run.ps1 - start the images in QEMU (legacy BIOS mode)
-# Usage: powershell -ExecutionPolicy Bypass -File .\run.ps1
-
-# 1) QEMU from PATH, 2) default install folder, 3) a clear message
 $cmd = Get-Command qemu-system-i386 -ErrorAction SilentlyContinue
 if ($cmd) {
     $qemu = $cmd.Source
@@ -20,5 +16,4 @@ if (-not (Test-Path "os.img") -or -not (Test-Path "hd.img")) {
 }
 
 Write-Host "Using QEMU: $qemu"
-# Disk 0 = Custom OS (boot media), disk 1 = test OS that "Boot OS from disk" starts
 & $qemu -drive format=raw,file=os.img -drive format=raw,file=hd.img
